@@ -1,0 +1,33 @@
+# 3proxy + Bot Telegram báo IP công
+# Chạy: cp .env.example .env  (sửa token/chat id/mật khẩu trong .env)
+#       sudo docker compose up -d --build
+services:
+  3proxy:
+    image: ghcr.io/tarampampam/3proxy:2
+    container_name: 3proxy
+    restart: unless-stopped
+    ports:
+      - "3128:3128/tcp"
+      - "1080:1080/tcp"
+    environment:
+      PROXY_LOGIN: ${PROXY_LOGIN:-duyoka}
+      PROXY_PASSWORD: ${PROXY_PASSWORD:?Chua dat PROXY_PASSWORD trong file .env}
+      PRIMARY_RESOLVER: ${PRIMARY_RESOLVER:-2001:4860:4860::8888}
+
+  ip-notifier:
+    build: ./notifier
+    container_name: telegram-ip-notifier
+    restart: unless-stopped
+    depends_on:
+      - 3proxy
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Chua dat BOT_TOKEN trong file .env}
+      CHAT_ID: ${CHAT_ID:?Chua dat CHAT_ID trong file .env}
+      CHECK_INTERVAL: ${CHECK_INTERVAL:-300}
+      HTTP_PORT: "3128"
+      SOCKS_PORT: "1080"
+      PROXY_LOGIN: ${PROXY_LOGIN:-duyoka}
+      # Mặc định KHÔNG gửi mật khẩu qua Telegram. Muốn gửi kèm thì đặt SEND_PASSWORD=true
+      # và thêm PROXY_PASSWORD cho service này trong .env (đã có sẵn ở trên).
+      PROXY_PASSWORD: ${PROXY_PASSWORD:-}
+      SEND_PASSWORD: ${SEND_PASSWORD:-false}
